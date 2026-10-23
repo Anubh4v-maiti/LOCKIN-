@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ChevronDown,
-  LogOut,
   Menu,
   MoreHorizontal,
   PanelLeftClose,
@@ -15,7 +14,6 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { signOut } from "@/app/auth/actions";
 import { LogoMark, Wordmark } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
@@ -138,26 +136,19 @@ function UserCard({
               <button
                 type="button"
                 className="rounded-md p-1.5 text-muted-foreground hover:bg-surface-2 hover:text-foreground"
-                aria-label="Account menu"
+                aria-label="Workspace menu"
               >
                 <MoreHorizontal className="size-4" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" side="top" className="w-52">
-              <DropdownMenuLabel>Account</DropdownMenuLabel>
+              <DropdownMenuLabel>Workspace</DropdownMenuLabel>
               <DropdownMenuItem asChild>
                 <Link href="/settings" onClick={onNavigate}>
                   <Settings /> Settings
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <form action={signOut}>
-                <DropdownMenuItem asChild>
-                  <button type="submit" className="w-full text-left">
-                    <LogOut /> Sign out
-                  </button>
-                </DropdownMenuItem>
-              </form>
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null}
@@ -165,7 +156,7 @@ function UserCard({
       {!collapsed ? (
         <div className="mt-2.5 flex items-center gap-1.5 border-t border-border/50 pt-2 text-[10px] text-muted-foreground">
           <ShieldCheck className="size-3 text-primary/70" />
-          Private to your account
+          Private to this device
         </div>
       ) : null}
     </div>
@@ -329,7 +320,7 @@ export function AppShell({
                   <button
                     type="button"
                     className="flex items-center gap-2 rounded-full border border-border/70 bg-surface-2/50 py-1 pl-1 pr-2 transition-colors hover:border-primary/30"
-                    aria-label="Open account menu"
+                    aria-label="Open workspace menu"
                   >
                     <span className="flex size-7 items-center justify-center rounded-full bg-secondary/15 text-[10px] font-bold text-secondary">
                       {initials(profile.display_name)}
@@ -356,13 +347,6 @@ export function AppShell({
                     <ThemeToggle />
                   </div>
                   <DropdownMenuSeparator />
-                  <form action={signOut}>
-                    <DropdownMenuItem asChild>
-                      <button type="submit" className="w-full text-left">
-                        <LogOut /> Sign out
-                      </button>
-                    </DropdownMenuItem>
-                  </form>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>

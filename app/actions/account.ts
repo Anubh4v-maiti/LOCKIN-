@@ -1,25 +1,22 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";
 import { fail, type ActionResult } from "@/lib/actions";
-import { deleteAccountSchema } from "@/lib/validation";
+import { resetLocalData } from "@/lib/local/db";
+import { resetLocalSchema } from "@/lib/validation";
 
-export async function deleteAccount(input: { confirmation: string }): Promise<ActionResult> {
-  const parsed = deleteAccountSchema.safeParse(input);
+export async function resetWorkspace(input: { confirmation: string }): Promise<ActionResult> {
+  const parsed = resetLocalSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: 'Type "DELETE MY ACCOUNT" exactly to confirm.' };
+    return { ok: false, error: 'Type "RESET LOCAL DATA" exactly to confirm.' };
   }
   try {
-    const { supabase } = await requireUser();
-    const { error } = await supabase.rpc("delete_my_account");
-    if (error) throw new Error(error.message);
-    await supabase.auth.signOut();
-  } catch (error) {
+    await resetLocalData();
+  } catch {
     return fail(
-      error,
-      "Account deletion failed. If this persists, delete the user from Supabase Authentication → Users.",
+      new Error("reset failed"),
+      "The local workspace could not be reset. Close other LOCKIN windows and try again.",
     );
   }
-  redirect("/login?deleted=1");
+  redirect("/dashboard?reset=1");
 }

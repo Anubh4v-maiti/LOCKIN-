@@ -5,10 +5,10 @@ import { ThemeProvider } from "@/components/theme-provider";
 export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { profile, email, today } = await requireUser();
+  const { profile, today } = await requireUser();
   return (
     <ThemeProvider initialTheme={profile.theme}>
-      <AppShell profile={profile} email={email} today={today}>
+      <AppShell profile={profile} email="Stored on this device" today={today}>
         {children}
       </AppShell>
     </ThemeProvider>

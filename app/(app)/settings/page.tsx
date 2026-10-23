@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  const { supabase, userId, profile, email, today } = await requireUser();
+  const { supabase, userId, profile, today } = await requireUser();
   const targetVersions = await fetchTargetVersions(supabase, userId);
 
   return (
@@ -17,7 +17,7 @@ export default async function SettingsPage() {
         title="Make LOCKIN fit your life."
         description="Time zone, targets and modules are personal. Nothing is assumed on your behalf."
       />
-      <SettingsPanels profile={profile} email={email} targetVersions={targetVersions} today={today} />
+      <SettingsPanels profile={profile} targetVersions={targetVersions} today={today} />
     </div>
   );
 }

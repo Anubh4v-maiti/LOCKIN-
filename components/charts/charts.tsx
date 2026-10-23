@@ -15,7 +15,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { cn } from "@/lib/utils";
+import { cn, formatMl, formatNumber } from "@/lib/utils";
 
 export interface Series {
   key: string;
@@ -29,6 +29,35 @@ export interface ChartPoint {
   [key: string]: string | number | null;
 }
 
+export type ChartValueFormat = "percent" | "score" | "kcal" | "water";
+export type ChartTickFormat = "percent" | "liters";
+
+function formatChartValue(value: number, format: ChartValueFormat | undefined, unit?: string) {
+  switch (format) {
+    case "percent":
+      return `${Math.round(value)}%`;
+    case "score":
+      return `${Math.round(value)}/100`;
+    case "kcal":
+      return `${formatNumber(value)} kcal`;
+    case "water":
+      return formatMl(value);
+    default:
+      return `${formatNumber(value)}${unit ?? ""}`;
+  }
+}
+
+function formatChartTick(value: number, format: ChartTickFormat | undefined) {
+  switch (format) {
+    case "percent":
+      return `${Math.round(value)}%`;
+    case "liters":
+      return `${Math.round(value / 1000)}L`;
+    default:
+      return `${value}`;
+  }
+}
+
 const AXIS_STYLE = {
   fontSize: 10,
   fill: "hsl(var(--muted-foreground))",
@@ -40,13 +69,13 @@ function ChartTooltip({
   payload,
   label,
   unit,
-  valueFormatter,
+  valueFormat,
 }: {
   active?: boolean;
   payload?: { name?: string; value?: number | string; color?: string; dataKey?: string }[];
   label?: string;
   unit?: string;
-  valueFormatter?: (value: number, key: string) => string;
+  valueFormat?: ChartValueFormat;
 }) {
   if (!active || !payload?.length) return null;
   return (
@@ -63,9 +92,7 @@ function ChartTooltip({
               </span>
               <span className="font-medium tabular-nums text-foreground">
                 {Number.isFinite(value)
-                  ? valueFormatter
-                    ? valueFormatter(value, String(entry.dataKey))
-                    : `${value}${unit ?? ""}`
+                  ? formatChartValue(value, valueFormat, unit)
                   : "—"}
               </span>
             </div>
@@ -100,9 +127,9 @@ export function TrendChart({
   height = 220,
   unit,
   variant = "area",
-  valueFormatter,
+  valueFormat,
   ariaLabel,
-  yTickFormatter,
+  yTickFormat,
   className,
 }: {
   data: ChartPoint[];
@@ -110,9 +137,9 @@ export function TrendChart({
   height?: number;
   unit?: string;
   variant?: "area" | "line";
-  valueFormatter?: (value: number, key: string) => string;
+  valueFormat?: ChartValueFormat;
   ariaLabel: string;
-  yTickFormatter?: (value: number) => string;
+  yTickFormat?: ChartTickFormat;
   className?: string;
 }) {
   const Chart = variant === "line" ? LineChart : AreaChart;
@@ -147,10 +174,10 @@ export function TrendChart({
             tickLine={false}
             axisLine={false}
             width={46}
-            tickFormatter={yTickFormatter}
+            tickFormatter={yTickFormat ? (value: number) => formatChartTick(value, yTickFormat) : undefined}
           />
           <Tooltip
-            content={<ChartTooltip unit={unit} valueFormatter={valueFormatter} />}
+            content={<ChartTooltip unit={unit} valueFormat={valueFormat} />}
             cursor={{ stroke: "hsl(var(--border))", strokeDasharray: "3 3" }}
           />
           <Legend content={<LegendContent />} />
@@ -191,18 +218,18 @@ export function BarTrendChart({
   series,
   height = 220,
   unit,
-  valueFormatter,
+  valueFormat,
   ariaLabel,
-  yTickFormatter,
+  yTickFormat,
   className,
 }: {
   data: ChartPoint[];
   series: Series[];
   height?: number;
   unit?: string;
-  valueFormatter?: (value: number, key: string) => string;
+  valueFormat?: ChartValueFormat;
   ariaLabel: string;
-  yTickFormatter?: (value: number) => string;
+  yTickFormat?: ChartTickFormat;
   className?: string;
 }) {
   return (
@@ -228,10 +255,10 @@ export function BarTrendChart({
             tickLine={false}
             axisLine={false}
             width={46}
-            tickFormatter={yTickFormatter}
+            tickFormatter={yTickFormat ? (value: number) => formatChartTick(value, yTickFormat) : undefined}
           />
           <Tooltip
-            content={<ChartTooltip unit={unit} valueFormatter={valueFormatter} />}
+            content={<ChartTooltip unit={unit} valueFormat={valueFormat} />}
             cursor={{ fill: "hsl(var(--surface-2))", opacity: 0.5 }}
           />
           <Legend content={<LegendContent />} />

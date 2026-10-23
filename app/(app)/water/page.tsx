@@ -148,8 +148,8 @@ export default async function WaterPage({
               series={[{ key: "water", label: "Water (ml)", color: "#7EC8F5" }]}
               unit=" ml"
               ariaLabel="Water intake by day for the last 30 days"
-              yTickFormatter={(value) => `${Math.round(value / 1000)}L`}
-              valueFormatter={(value) => formatMl(value)}
+              yTickFormat="liters"
+              valueFormat="water"
             />
           </CardContent>
         </Card>

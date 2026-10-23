@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkinSchema,
   dateKeySchema,
-  deleteAccountSchema,
+  resetLocalSchema,
   habitSchema,
   mealSchema,
   monthKeySchema,
@@ -146,9 +146,9 @@ describe("action schemas", () => {
     expect(habitSchema.safeParse({ ...habit, color: "green" }).success).toBe(false);
   });
 
-  it("requires an exact deletion confirmation", () => {
-    expect(deleteAccountSchema.safeParse({ confirmation: "DELETE MY ACCOUNT" }).success).toBe(true);
-    expect(deleteAccountSchema.safeParse({ confirmation: "delete my account" }).success).toBe(false);
+  it("requires an exact local-reset confirmation", () => {
+    expect(resetLocalSchema.safeParse({ confirmation: "RESET LOCAL DATA" }).success).toBe(true);
+    expect(resetLocalSchema.safeParse({ confirmation: "reset local data" }).success).toBe(false);
   });
 
   it("accepts meal rows with missing macros but a food name", () => {

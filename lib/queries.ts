@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { LocalClient } from "@/lib/local/db";
 import type { DateKey } from "@/lib/date";
 import type {
   CareerGoal,
@@ -37,7 +37,7 @@ export interface DayData {
 }
 
 export async function fetchDay(
-  supabase: SupabaseClient,
+  supabase: LocalClient,
   userId: string,
   date: DateKey,
 ): Promise<DayData> {
@@ -113,7 +113,7 @@ export interface RangeData {
 }
 
 export async function fetchRange(
-  supabase: SupabaseClient,
+  supabase: LocalClient,
   userId: string,
   start: DateKey,
   end: DateKey,
@@ -142,7 +142,7 @@ export async function fetchRange(
 }
 
 export async function fetchTargetVersions(
-  supabase: SupabaseClient,
+  supabase: LocalClient,
   userId: string,
 ): Promise<TargetVersion[]> {
   const result = await supabase
@@ -154,7 +154,7 @@ export async function fetchTargetVersions(
 }
 
 export async function fetchCompletedDates(
-  supabase: SupabaseClient,
+  supabase: LocalClient,
   userId: string,
   upTo: DateKey,
   limit = 1500,
@@ -171,7 +171,7 @@ export async function fetchCompletedDates(
 }
 
 export async function fetchHabits(
-  supabase: SupabaseClient,
+  supabase: LocalClient,
   userId: string,
   includeArchived = false,
 ): Promise<Habit[]> {
@@ -182,7 +182,7 @@ export async function fetchHabits(
 }
 
 export async function fetchTemplates(
-  supabase: SupabaseClient,
+  supabase: LocalClient,
   userId: string,
 ): Promise<TaskTemplate[]> {
   const result = await supabase
@@ -195,7 +195,7 @@ export async function fetchTemplates(
 }
 
 export async function fetchCareer(
-  supabase: SupabaseClient,
+  supabase: LocalClient,
   userId: string,
 ): Promise<{ goals: CareerGoal[]; milestones: CareerMilestone[] }> {
   const [goals, milestones] = await Promise.all([
@@ -214,7 +214,7 @@ export async function fetchCareer(
 }
 
 export async function fetchFocusActive(
-  supabase: SupabaseClient,
+  supabase: LocalClient,
   userId: string,
 ): Promise<FocusSession | null> {
   const result = await supabase
@@ -227,7 +227,7 @@ export async function fetchFocusActive(
 }
 
 export async function fetchStudyRange(
-  supabase: SupabaseClient,
+  supabase: LocalClient,
   userId: string,
   start: DateKey,
   end: DateKey,

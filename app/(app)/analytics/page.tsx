@@ -440,8 +440,8 @@ export default async function AnalyticsPage({
               ]}
               unit="%"
               ariaLabel="Weekly consistency percentages"
-              valueFormatter={(value) => `${Math.round(value)}%`}
-              yTickFormatter={(value) => `${Math.round(value)}%`}
+              valueFormat="percent"
+              yTickFormat="percent"
             />
           </CardContent>
         </Card>
@@ -462,7 +462,7 @@ export default async function AnalyticsPage({
               variant="line"
               height={216}
               ariaLabel="Daily evidence score over the selected period"
-              valueFormatter={(value) => `${Math.round(value)}/100`}
+              valueFormat="score"
             />
           </CardContent>
         </Card>
@@ -487,7 +487,7 @@ export default async function AnalyticsPage({
               height={190}
               unit=" kcal"
               ariaLabel="Average recorded calories by week"
-              valueFormatter={(value) => `${formatNumber(value)} kcal`}
+              valueFormat="kcal"
             />
             <BarTrendChart
               data={weeklyChart}
@@ -495,8 +495,8 @@ export default async function AnalyticsPage({
               height={180}
               unit=" ml"
               ariaLabel="Average recorded water by week"
-              valueFormatter={(value) => formatMl(value)}
-              yTickFormatter={(value) => `${Math.round(value / 1000)}L`}
+              valueFormat="water"
+              yTickFormat="liters"
             />
           </CardContent>
         </Card>

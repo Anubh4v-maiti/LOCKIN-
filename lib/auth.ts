@@ -1,79 +1,56 @@
-import { redirect } from "next/navigation";
-import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { todayInTimeZone } from "@/lib/date";
-import { createClient } from "@/lib/supabase/server";
+import { createLocalClient, LOCAL_EMAIL, LOCAL_USER_ID, type LocalClient } from "@/lib/local/db";
 import { normalizeProfile, PROFILE_COLUMNS } from "@/lib/profile";
 import type { AppContext, Profile } from "@/lib/types";
 
-export async function getOptionalUser(): Promise<{
-  supabase: SupabaseClient;
-  user: User | null;
-  profile: Profile | null;
-} | null> {
-  const supabase = await createClient();
-  if (!supabase) return null;
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { supabase, user: null, profile: null };
-  const { data } = await supabase
-    .from("profiles")
-    .select(PROFILE_COLUMNS)
-    .eq("id", user.id)
-    .maybeSingle();
+function localUser() {
   return {
-    supabase,
-    user,
-    profile: data ? normalizeProfile(data as Record<string, unknown>) : null,
+    id: LOCAL_USER_ID,
+    email: LOCAL_EMAIL,
+    user_metadata: { display_name: "You" },
   };
 }
 
-/** Require a signed-in user and a profile. Redirects are handled server-side. */
-export async function requireUser(): Promise<AppContext & { supabase: SupabaseClient }> {
-  const supabase = await createClient();
-  if (!supabase) redirect("/setup");
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  let { data, error } = await supabase
+async function loadProfile(supabase: LocalClient): Promise<Profile> {
+  const { data, error } = await supabase
     .from("profiles")
     .select(PROFILE_COLUMNS)
-    .eq("id", user.id)
+    .eq("id", LOCAL_USER_ID)
     .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (data) return normalizeProfile(data as Record<string, unknown>);
 
-  if (!data && !error) {
-    // The signup trigger normally creates this row. If it is missing (for
-    // example if the schema was applied after the account existed), create it.
-    const { data: created, error: createError } = await supabase
-      .from("profiles")
-      .insert({
-        id: user.id,
-        display_name:
-          (user.user_metadata?.display_name as string | undefined) ??
-          user.email?.split("@")[0] ??
-          "LOCKIN user",
-        timezone: "UTC",
-      })
-      .select(PROFILE_COLUMNS)
-      .single();
-    if (createError) {
-      throw new Error("Your profile could not be loaded. Check the database setup.");
-    }
-    data = created;
-  }
+  const created = await supabase
+    .from("profiles")
+    .insert({
+      id: LOCAL_USER_ID,
+      display_name: "You",
+      timezone: "UTC",
+    })
+    .select(PROFILE_COLUMNS)
+    .single();
+  if (created.error) throw new Error(created.error.message);
+  return normalizeProfile(created.data as Record<string, unknown>);
+}
 
-  if (!data) {
-    throw new Error("Your profile could not be loaded. Check the database setup.");
-  }
+export async function getOptionalUser(): Promise<{
+  supabase: LocalClient;
+  user: ReturnType<typeof localUser>;
+  profile: Profile;
+}> {
+  const supabase = createLocalClient();
+  const profile = await loadProfile(supabase);
+  return { supabase, user: localUser(), profile };
+}
 
-  const profile = normalizeProfile(data as Record<string, unknown>);
+/** Local edition: there is always one local workspace, so no login is required. */
+export async function requireUser(): Promise<AppContext & { supabase: LocalClient }> {
+  const supabase = createLocalClient();
+  const profile = await loadProfile(supabase);
   return {
     supabase,
-    userId: user.id,
-    email: user.email ?? "",
+    userId: LOCAL_USER_ID,
+    email: LOCAL_EMAIL,
     profile,
     today: todayInTimeZone(profile.timezone),
   };

@@ -36,3 +36,6 @@ playwright-report/
 # supabase CLI local state
 supabase/.branches/
 supabase/.temp/
+
+# local LOCKIN data
+.lockin-data/

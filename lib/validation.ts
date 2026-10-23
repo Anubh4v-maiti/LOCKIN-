@@ -279,6 +279,6 @@ export const recapAnswersSchema = z.object({
   answers: z.record(z.string().max(40), z.string().max(4000)),
 });
 
-export const deleteAccountSchema = z.object({
-  confirmation: z.literal("DELETE MY ACCOUNT"),
+export const resetLocalSchema = z.object({
+  confirmation: z.literal("RESET LOCAL DATA"),
 });

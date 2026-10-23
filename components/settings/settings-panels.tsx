@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bot,
@@ -9,7 +8,6 @@ import {
   Download,
   Globe2,
   Loader2,
-  LogOut,
   MonitorSmartphone,
   Save,
   ShieldCheck,
@@ -18,9 +16,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
-import { deleteAccount } from "@/app/actions/account";
+import { resetWorkspace } from "@/app/actions/account";
 import { saveSettings, saveTargets } from "@/app/actions/settings";
-import { signOut } from "@/app/auth/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -121,12 +118,10 @@ function ToggleRow({
 
 export function SettingsPanels({
   profile,
-  email,
   targetVersions,
   today,
 }: {
   profile: Profile;
-  email: string;
   targetVersions: TargetVersion[];
   today: string;
 }) {
@@ -238,10 +233,10 @@ export function SettingsPanels({
   };
 
   const confirmDelete = async () => {
-    if (deleteText !== "DELETE MY ACCOUNT" || deletePending) return;
+    if (deleteText !== "RESET LOCAL DATA" || deletePending) return;
     setDeletePending(true);
     try {
-      const result = await deleteAccount({ confirmation: deleteText });
+      const result = await resetWorkspace({ confirmation: deleteText });
       if (!result.ok) {
         toast.error(result.error);
         setDeletePending(false);
@@ -259,7 +254,7 @@ export function SettingsPanels({
           <Section
             icon={UserRound}
             title="Profile"
-            description="Your name and account identity. Your email is managed by Supabase Auth."
+            description="Your name and local preferences. No account, email or cloud database is required."
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -273,8 +268,8 @@ export function SettingsPanels({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="account-email">Email</Label>
-                <Input id="account-email" value={email} readOnly disabled />
+                <Label htmlFor="account-email">Storage</Label>
+                <Input id="account-email" value="This device only" readOnly disabled />
               </div>
             </div>
           </Section>
@@ -525,13 +520,13 @@ export function SettingsPanels({
         <Section
           icon={ShieldCheck}
           title="Privacy & security"
-          description="Your data is private by policy and by database row-level security."
+          description="Your data stays on this machine."
         >
           <div className="space-y-2.5 text-[11px] leading-relaxed text-muted-foreground">
-            <p>Every table is protected by Row Level Security keyed to <code className="rounded bg-surface-2 px-1">auth.uid()</code>.</p>
-            <p>Only the publishable/anon Supabase key is used. No service-role key exists in the app or is shipped to the browser.</p>
-            <p>Daily records, private reflections and monthly recaps are readable only by your account.</p>
-            <p>Export includes all your data. Account deletion is permanent and cascades across your records.</p>
+            <p>LOCKIN local edition has no account system and makes no database requests to a cloud provider.</p>
+            <p>Records are saved in a local JSON file beside the app. Nothing is sent to a cloud database or analytics service.</p>
+            <p>The file is readable by your operating-system user only. Keep it private and export a backup regularly.</p>
+            <p>Resetting the workspace permanently deletes every local record. Export first if you need a copy.</p>
           </div>
         </Section>
 
@@ -560,20 +555,21 @@ export function SettingsPanels({
 
         <Section
           icon={Clock}
-          title="Account"
-          description="Sign out of this browser or permanently delete your account."
+          title="Local workspace"
+          description="This workspace lives only on this machine."
         >
           <div className="space-y-3">
-            <form action={signOut}>
-              <Button type="submit" variant="outline" size="sm" className="w-full">
-                <LogOut className="size-3.5" /> Sign out
-              </Button>
-            </form>
+            <div>
+              <p className="text-xs font-medium">No login required</p>
+              <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+                There is no account to sign out of. Keep the project folder and its local data file private.
+              </p>
+            </div>
             <div className="hairline" />
             <div>
-              <p className="text-xs font-medium text-destructive">Delete account</p>
+              <p className="text-xs font-medium text-destructive">Reset local data</p>
               <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
-                Permanently removes your auth account and all owned records. This cannot be undone.
+                Permanently removes every record and returns the workspace to a blank setup. This cannot be undone.
               </p>
               <Button
                 type="button"
@@ -582,7 +578,7 @@ export function SettingsPanels({
                 className="mt-2 w-full"
                 onClick={() => setDeleteOpen(true)}
               >
-                <Trash2 className="size-3.5" /> Delete my account
+                <Trash2 className="size-3.5" /> Reset local data
               </Button>
             </div>
           </div>
@@ -607,18 +603,15 @@ export function SettingsPanels({
           preferences, not clinical advice.
         </div>
 
-        <Button asChild variant="ghost" size="sm" className="w-full">
-          <Link href="/setup">Connection & setup guide</Link>
-        </Button>
       </aside>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Permanently delete your account?</DialogTitle>
+            <DialogTitle>Permanently reset this workspace?</DialogTitle>
             <DialogDescription>
-              This deletes your profile and every record you own, including saved monthly recaps.
-              Export your data first if you want a copy. Type DELETE MY ACCOUNT to confirm.
+              This deletes your profile and every local record, including saved monthly recaps.
+              Export your data first if you want a copy. Type RESET LOCAL DATA to confirm.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
@@ -627,7 +620,7 @@ export function SettingsPanels({
               id="delete-confirmation"
               value={deleteText}
               onChange={(event) => setDeleteText(event.target.value)}
-              placeholder="DELETE MY ACCOUNT"
+              placeholder="RESET LOCAL DATA"
               autoComplete="off"
             />
           </div>
@@ -639,10 +632,10 @@ export function SettingsPanels({
               type="button"
               variant="destructive"
               onClick={() => void confirmDelete()}
-              disabled={deletePending || deleteText !== "DELETE MY ACCOUNT"}
+              disabled={deletePending || deleteText !== "RESET LOCAL DATA"}
             >
               {deletePending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-              Delete everything
+              Reset everything
             </Button>
           </DialogFooter>
         </DialogContent>
