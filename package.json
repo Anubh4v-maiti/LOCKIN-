@@ -2,7 +2,7 @@
   "name": "lockin",
   "version": "1.0.0",
   "private": true,
-  "description": "LOCKIN \u2014 local-only personal life tracker and consistency dashboard",
+  "description": "LOCKIN — local-only personal life tracker and consistency dashboard",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -13,6 +13,7 @@
     "test:unit": "vitest run"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.6",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-dropdown-menu": "^2.1.16",
     "@radix-ui/react-label": "^2.1.7",
@@ -35,6 +36,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@netlify/plugin-nextjs": "^5.16.4",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",

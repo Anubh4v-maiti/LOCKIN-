@@ -156,7 +156,7 @@ function UserCard({
       {!collapsed ? (
         <div className="mt-2.5 flex items-center gap-1.5 border-t border-border/50 pt-2 text-[10px] text-muted-foreground">
           <ShieldCheck className="size-3 text-primary/70" />
-          Private to this device
+Single private workspace
         </div>
       ) : null}
     </div>

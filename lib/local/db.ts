@@ -6,9 +6,15 @@ import { DEFAULT_MODULES } from "@/lib/types";
 /**
  * LOCKIN local edition.
  *
- * This is deliberately a server-local JSON database rather than a cloud
- * service. It has no accounts, no network database and no service-role key.
- * The file lives beside the running app unless LOCKIN_DATA_DIR is set.
+ * On a normal machine this is a server-local JSON database. There are no
+ * accounts or external services. The file lives beside the running app unless
+ * LOCKIN_DATA_DIR is set.
+ *
+ * On Netlify the filesystem is ephemeral, so the same JSON snapshot is stored
+ * in Netlify Blobs instead. This keeps the preview persistent without shipping
+ * a database password or service-role key to the browser. It is intentionally
+ * single-workspace: replace it with real auth + Postgres before opening it to
+ * multiple people.
  */
 
 export const LOCAL_USER_ID = "00000000-0000-4000-8000-000000000001";
@@ -16,6 +22,35 @@ export const LOCAL_EMAIL = "local@lockin.invalid";
 export const LOCAL_DATA_DIR =
   process.env.LOCKIN_DATA_DIR?.trim() || path.join(process.cwd(), ".lockin-data");
 export const LOCAL_DATA_PATH = path.join(LOCAL_DATA_DIR, "data.json");
+
+const BLOB_STORE_NAME = "lockin";
+const BLOB_KEY = "workspace";
+
+function usesNetlifyBlobs(): boolean {
+  // Netlify's Functions runtime injects this context. It is absent locally and
+  // during static builds, so local development keeps using the JSON file.
+  return Boolean(process.env.NETLIFY_BLOBS_CONTEXT);
+}
+
+async function blobStore() {
+  const { getStore } = await import("@netlify/blobs");
+  return getStore({ name: BLOB_STORE_NAME, consistency: "strong" });
+}
+
+async function readBlobSnapshot(): Promise<string | null> {
+  const store = await blobStore();
+  const value = await store.get(BLOB_KEY, { type: "text" });
+  return (value as string | null) ?? null;
+}
+
+async function backupCorruptBlob(raw: string): Promise<void> {
+  try {
+    const store = await blobStore();
+    await store.set(`${BLOB_KEY}.corrupt-${Date.now()}`, raw);
+  } catch (error) {
+    console.error("[lockin] could not back up the unreadable Netlify Blob", error);
+  }
+}
 
 type Row = Record<string, any>;
 type TableName = string;
@@ -273,7 +308,22 @@ let writeQueue: Promise<void> = Promise.resolve();
 
 async function persist() {
   if (!state) return;
-  const snapshot = JSON.stringify(state, null, 2);
+  const current = state;
+  const snapshot = JSON.stringify(current, null, 2);
+
+  if (usesNetlifyBlobs()) {
+    writeQueue = writeQueue
+      .catch(() => undefined)
+      .then(async () => {
+        const store = await blobStore();
+        await store.set(BLOB_KEY, snapshot);
+        // Serverless instances are not long-lived. Drop the in-memory copy so
+        // the next operation reads the latest stored snapshot.
+        if (state === current) state = null;
+      });
+    return writeQueue;
+  }
+
   writeQueue = writeQueue
     .catch(() => undefined)
     .then(async () => {
@@ -307,6 +357,39 @@ function ensureShape(input: unknown): LocalData {
 
 async function ensureState(): Promise<LocalData> {
   if (state) return state;
+
+  if (usesNetlifyBlobs()) {
+    let raw: string | null;
+    try {
+      raw = await readBlobSnapshot();
+    } catch (error) {
+      // A read failure is not the same as an empty workspace. Throw rather than
+      // risk overwriting real data with a fresh snapshot.
+      console.error("[lockin] Netlify Blob could not be read", error);
+      throw error;
+    }
+
+    if (raw === null) {
+      const fresh = initialData();
+      state = fresh;
+      await persist();
+      return fresh;
+    }
+
+    try {
+      state = ensureShape(JSON.parse(raw));
+      return state;
+    } catch (error) {
+      // Keep a copy of an unreadable snapshot before starting a fresh one.
+      await backupCorruptBlob(raw);
+      console.error("[lockin] Netlify Blob is unreadable; starting a fresh workspace", error);
+      const fresh = initialData();
+      state = fresh;
+      await persist();
+      return fresh;
+    }
+  }
+
   await mkdir(LOCAL_DATA_DIR, { recursive: true });
   try {
     const raw = await readFile(LOCAL_DATA_PATH, "utf8");
@@ -330,7 +413,14 @@ async function ensureState(): Promise<LocalData> {
 }
 
 async function read<T>(fn: (data: LocalData) => T): Promise<T> {
-  return fn(await ensureState());
+  const data = await ensureState();
+  try {
+    return fn(data);
+  } finally {
+    // In Blobs mode, do not let one serverless instance serve a stale snapshot
+    // after another instance has written. The next operation re-reads.
+    if (usesNetlifyBlobs()) state = null;
+  }
 }
 
 async function mutate<T>(fn: (data: LocalData) => T): Promise<T> {
@@ -523,11 +613,15 @@ class LocalQuery implements PromiseLike<{ data: any; error: { message: string } 
 
   private async execute() {
     try {
+      if (this.mode === "select") {
+        return await read((data) => {
+          const rows = data.tables[this.table] ?? (data.tables[this.table] = []);
+          return this.runSelect(rows);
+        });
+      }
+
       return await mutate((data) => {
         const rows = data.tables[this.table] ?? (data.tables[this.table] = []);
-        if (this.mode === "select") {
-          return this.runSelect(rows);
-        }
         if (this.mode === "insert") {
           const inserted = this.runInsert(rows);
           return this.shape(inserted, null);
@@ -879,5 +973,6 @@ export async function getLocalDataSnapshot(): Promise<LocalData> {
 
 export async function getLocalDataPath(): Promise<string> {
   await ensureState();
+  if (usesNetlifyBlobs()) return `netlify-blob:${BLOB_STORE_NAME}/${BLOB_KEY}`;
   return LOCAL_DATA_PATH;
 }

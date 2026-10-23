@@ -254,7 +254,7 @@ export function SettingsPanels({
           <Section
             icon={UserRound}
             title="Profile"
-            description="Your name and local preferences. No account, email or cloud database is required."
+            description="Your name and preferences. No account or email is required for this preview."
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -269,7 +269,7 @@ export function SettingsPanels({
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="account-email">Storage</Label>
-                <Input id="account-email" value="This device only" readOnly disabled />
+                <Input id="account-email" value="Single shared workspace" readOnly disabled />
               </div>
             </div>
           </Section>
@@ -520,13 +520,13 @@ export function SettingsPanels({
         <Section
           icon={ShieldCheck}
           title="Privacy & security"
-          description="Your data stays on this machine."
+          description="This is a single-workspace preview, not a multi-user account."
         >
           <div className="space-y-2.5 text-[11px] leading-relaxed text-muted-foreground">
-            <p>LOCKIN local edition has no account system and makes no database requests to a cloud provider.</p>
-            <p>Records are saved in a local JSON file beside the app. Nothing is sent to a cloud database or analytics service.</p>
-            <p>The file is readable by your operating-system user only. Keep it private and export a backup regularly.</p>
-            <p>Resetting the workspace permanently deletes every local record. Export first if you need a copy.</p>
+            <p>This preview has no account system. Anyone who can open the URL edits the same workspace.</p>
+            <p>On Netlify, records are stored in Netlify Blobs. Locally, they are stored in the JSON file beside the app.</p>
+            <p>Do not share the URL publicly or use it for sensitive data until sign-in and per-user storage are added.</p>
+            <p>Resetting the workspace permanently deletes every record. Export a backup first.</p>
           </div>
         </Section>
 
@@ -555,19 +555,19 @@ export function SettingsPanels({
 
         <Section
           icon={Clock}
-          title="Local workspace"
-          description="This workspace lives only on this machine."
+          title="Workspace"
+          description="One shared workspace for this preview."
         >
           <div className="space-y-3">
             <div>
               <p className="text-xs font-medium">No login required</p>
               <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
-                There is no account to sign out of. Keep the project folder and its local data file private.
+                There is no account to sign out of. Keep the preview URL private until real sign-in is added.
               </p>
             </div>
             <div className="hairline" />
             <div>
-              <p className="text-xs font-medium text-destructive">Reset local data</p>
+              <p className="text-xs font-medium text-destructive">Reset workspace data</p>
               <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
                 Permanently removes every record and returns the workspace to a blank setup. This cannot be undone.
               </p>
@@ -578,7 +578,7 @@ export function SettingsPanels({
                 className="mt-2 w-full"
                 onClick={() => setDeleteOpen(true)}
               >
-                <Trash2 className="size-3.5" /> Reset local data
+                <Trash2 className="size-3.5" /> Reset workspace data
               </Button>
             </div>
           </div>
@@ -610,7 +610,7 @@ export function SettingsPanels({
           <DialogHeader>
             <DialogTitle>Permanently reset this workspace?</DialogTitle>
             <DialogDescription>
-              This deletes your profile and every local record, including saved monthly recaps.
+              This deletes your profile and every record, including saved monthly recaps.
               Export your data first if you want a copy. Type RESET LOCAL DATA to confirm.
             </DialogDescription>
           </DialogHeader>

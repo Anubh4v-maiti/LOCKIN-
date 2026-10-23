@@ -8,7 +8,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { profile, today } = await requireUser();
   return (
     <ThemeProvider initialTheme={profile.theme}>
-      <AppShell profile={profile} email="Stored on this device" today={today}>
+      <AppShell profile={profile} email="Single shared workspace" today={today}>
         {children}
       </AppShell>
     </ThemeProvider>
