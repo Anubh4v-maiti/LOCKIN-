@@ -15,11 +15,22 @@ To deploy this branch again:
 ```bash
 npm install
 netlify link --id ad5b89d9-4001-4987-9624-be0afe986083
-netlify build --offline
-netlify deploy --no-build --prod
+npm run deploy:netlify
 ```
 
-`netlify build --offline` avoids the local extension lookup, which can time out in some WSL/Node environments. The Next.js runtime plugin is included as a dev dependency.
+`npm run deploy:netlify` runs:
+
+```bash
+netlify build --offline
+netlify deploy --no-build --prod --dir .netlify/static --functions .netlify/functions-internal
+```
+
+Two details matter here:
+
+- `netlify build --offline` avoids the local extension lookup, which can time out in some WSL/Node environments.
+- Do **not** run plain `netlify deploy --no-build`. It uses `publish = ".next"` from `netlify.toml`, so the static assets land at `/static/...` instead of the `/_next/static/...` paths that the HTML requests. Pointing `--dir` at `.netlify/static`, which the Next.js plugin produces, keeps the correct `_next` prefix.
+
+The Next.js runtime plugin is included as a dev dependency.
 
 The Blob store is named `lockin`, with key `workspace`. To seed or back it up from the CLI:
 

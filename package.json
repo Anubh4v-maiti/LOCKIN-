@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "deploy:netlify": "netlify build --offline && netlify deploy --no-build --prod --dir .netlify/static --functions .netlify/functions-internal"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.6",

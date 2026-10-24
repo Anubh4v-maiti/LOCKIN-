@@ -70,4 +70,6 @@ The deployed preview uses the official Next.js runtime and stores the workspace 
 
 Do **not** treat this as a multi-user app yet. There is no sign-in, so every visitor edits the same records. Keep the URL private or add authentication before sharing it widely.
 
+Redeploy with `npm run deploy:netlify`. Do not use plain `netlify deploy --no-build`: it publishes `.next` at the site root and the app loads without CSS or JavaScript.
+
 For local or VPS hosting, the app continues to use `.lockin-data/data.json`. See `DEPLOYMENT.md` for both deployment modes.
