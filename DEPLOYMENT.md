@@ -1,6 +1,36 @@
-# LOCKIN local edition — deployment notes
+# LOCKIN single-workspace edition — deployment notes
 
-## Recommended: run locally
+## Live Netlify preview
+
+The working preview is <https://dailytrackerlockin.netlify.app>.
+
+It uses:
+
+- the official `@netlify/plugin-nextjs` runtime
+- Netlify Blobs for the workspace JSON when `NETLIFY_BLOBS_CONTEXT` is present
+- Netlify's production context for public access; deploy previews can stay private
+
+To deploy this branch again:
+
+```bash
+npm install
+netlify link --id ad5b89d9-4001-4987-9624-be0afe986083
+netlify build --offline
+netlify deploy --no-build --prod
+```
+
+`netlify build --offline` avoids the local extension lookup, which can time out in some WSL/Node environments. The Next.js runtime plugin is included as a dev dependency.
+
+The Blob store is named `lockin`, with key `workspace`. To seed or back it up from the CLI:
+
+```bash
+netlify blobs:set lockin workspace --input .lockin-data/data.json --force
+netlify blobs:get lockin workspace --output ./lockin-backup.json
+```
+
+There is no login. Anyone who can open the production URL can edit the same workspace. Add real authentication and per-user storage before sharing it publicly.
+
+## Recommended local mode
 
 ```bash
 npm install
@@ -28,9 +58,9 @@ Example:
 LOCKIN_DATA_DIR=/var/lib/lockin PORT=3000 npm start
 ```
 
-## Do not use serverless hosting
+## Serverless caveat
 
-Netlify, Vercel, Cloudflare Pages and similar platforms do not provide a durable writable filesystem for this architecture. Saving to their temporary filesystem would lose data on redeploy or instance restart.
+Do not deploy the file-backed mode to a serverless host without a durable storage adapter. Netlify works only because this branch uses Netlify Blobs. Vercel, Cloudflare Pages and similar platforms would need their own object-store adapter; the local JSON file is not durable there.
 
 ## Backups
 

@@ -1,14 +1,18 @@
-# LOCKIN — local edition
+# LOCKIN — single-workspace edition
 
 LOCKIN is a personal consistency dashboard for check-ins, nutrition, water, tasks, study/focus, habits, career goals, calendar history, analytics and monthly recaps.
 
-This edition is **local-only**:
+This edition is intentionally **single-workspace**:
 
-- no Supabase
-- no login or sign-up
-- no cloud database
+- no Supabase and no login or sign-up
 - no email or password
-- data stays on the machine running the app
+- locally, data lives in `.lockin-data/data.json`
+- on the Netlify preview, data lives in Netlify Blobs
+- anyone with access to the deployed URL edits the same workspace
+
+The working preview is <https://dailytrackerlockin.netlify.app>.
+
+Real accounts and per-user Postgres storage are the next step, not part of this preview.
 
 ## Run it
 
@@ -60,8 +64,10 @@ npm test
 npm run build
 ```
 
-## Hosting note
+## Netlify preview
 
-Because the data file is server-local, **do not deploy this edition to a serverless host** such as Netlify, Vercel or Cloudflare Pages. Those platforms use ephemeral or read-only filesystems. Use a local machine or a VPS with a persistent disk. See `DEPLOYMENT.md`.
+The deployed preview uses the official Next.js runtime and stores the workspace JSON in Netlify Blobs. It is already live at <https://dailytrackerlockin.netlify.app>.
 
-No public deployment is included.
+Do **not** treat this as a multi-user app yet. There is no sign-in, so every visitor edits the same records. Keep the URL private or add authentication before sharing it widely.
+
+For local or VPS hosting, the app continues to use `.lockin-data/data.json`. See `DEPLOYMENT.md` for both deployment modes.
