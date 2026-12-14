@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createLocalClient, LOCAL_USER_ID, type LocalClient } from "@/lib/local/db";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getDbClient } from "@/lib/auth";
 import { eachDate } from "@/lib/date";
 import { normalizeProfile, PROFILE_COLUMNS } from "@/lib/profile";
 import type {
@@ -34,7 +35,7 @@ const TABLES = [
 ] as const;
 
 async function fetchAll(
-  supabase: LocalClient,
+  supabase: SupabaseClient,
   table: string,
   userId: string,
 ): Promise<Record<string, unknown>[]> {
@@ -146,10 +147,13 @@ function buildCsv(
 }
 
 export async function GET(request: NextRequest) {
-  const supabase = createLocalClient();
+  const { supabase, mode } = await getDbClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
+  }
 
   const format = new URL(request.url).searchParams.get("format") === "csv" ? "csv" : "json";
   const stamp = new Date().toISOString().slice(0, 10);
@@ -159,20 +163,20 @@ export async function GET(request: NextRequest) {
       const profileResult = await supabase
         .from("profiles")
         .select(PROFILE_COLUMNS)
-        .eq("id", LOCAL_USER_ID)
+        .eq("id", user.id)
         .single();
       if (profileResult.error) throw new Error(profileResult.error.message);
 
       const tables: Record<string, Record<string, unknown>[]> = {};
       for (const table of TABLES) {
-        tables[table] = await fetchAll(supabase, table, LOCAL_USER_ID);
+        tables[table] = await fetchAll(supabase, table, user.id);
       }
 
       const payload = {
         application: "LOCKIN",
         export_version: 1,
         exported_at: new Date().toISOString(),
-        account: { id: user.id, email: user.email, storage: "local" },
+        account: { id: user.id, email: user.email, storage: mode },
         profile: normalizeProfile(profileResult.data as Record<string, unknown>),
         tables,
       };
@@ -186,12 +190,12 @@ export async function GET(request: NextRequest) {
     }
 
     const [logs, nutrition, water, tasks, study, reflections] = await Promise.all([
-      fetchAll(supabase, "daily_logs", LOCAL_USER_ID),
-      fetchAll(supabase, "nutrition_entries", LOCAL_USER_ID),
-      fetchAll(supabase, "water_logs", LOCAL_USER_ID),
-      fetchAll(supabase, "daily_tasks", LOCAL_USER_ID),
-      fetchAll(supabase, "study_sessions", LOCAL_USER_ID),
-      fetchAll(supabase, "daily_reflections", LOCAL_USER_ID),
+      fetchAll(supabase, "daily_logs", user.id),
+      fetchAll(supabase, "nutrition_entries", user.id),
+      fetchAll(supabase, "water_logs", user.id),
+      fetchAll(supabase, "daily_tasks", user.id),
+      fetchAll(supabase, "study_sessions", user.id),
+      fetchAll(supabase, "daily_reflections", user.id),
     ]);
     const csv = buildCsv(
       logs as unknown as DailyLog[],

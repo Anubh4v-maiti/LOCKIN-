@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bot,
@@ -8,6 +9,7 @@ import {
   Download,
   Globe2,
   Loader2,
+  LogOut,
   MonitorSmartphone,
   Save,
   ShieldCheck,
@@ -16,8 +18,9 @@ import {
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
-import { resetWorkspace } from "@/app/actions/account";
+import { deleteAccount } from "@/app/actions/account";
 import { saveSettings, saveTargets } from "@/app/actions/settings";
+import { signOut } from "@/app/auth/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -118,16 +121,21 @@ function ToggleRow({
 
 export function SettingsPanels({
   profile,
+  email,
+  mode,
   targetVersions,
   today,
 }: {
   profile: Profile;
+  email: string;
+  mode: "cloud" | "local";
   targetVersions: TargetVersion[];
   today: string;
 }) {
   const router = useRouter();
   const { setTheme } = useTheme();
   const latest = targetVersions[0] ?? null;
+  const confirmPhrase = mode === "cloud" ? "DELETE MY ACCOUNT" : "RESET LOCAL DATA";
   const timezones = React.useMemo(() => {
     try {
       return Intl.supportedValuesOf("timeZone");
@@ -233,10 +241,10 @@ export function SettingsPanels({
   };
 
   const confirmDelete = async () => {
-    if (deleteText !== "RESET LOCAL DATA" || deletePending) return;
+    if (deleteText !== confirmPhrase || deletePending) return;
     setDeletePending(true);
     try {
-      const result = await resetWorkspace({ confirmation: deleteText });
+      const result = await deleteAccount({ confirmation: deleteText });
       if (!result.ok) {
         toast.error(result.error);
         setDeletePending(false);
@@ -254,7 +262,11 @@ export function SettingsPanels({
           <Section
             icon={UserRound}
             title="Profile"
-            description="Your name and preferences. No account or email is required for this preview."
+            description={
+              mode === "cloud"
+                ? "Your name and account identity. Your email is managed by Supabase Auth."
+                : "Your name and preferences. No account or email is required in local mode."
+            }
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -268,8 +280,13 @@ export function SettingsPanels({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="account-email">Storage</Label>
-                <Input id="account-email" value="Single shared workspace" readOnly disabled />
+                <Label htmlFor="account-email">Email</Label>
+                <Input
+                  id="account-email"
+                  value={mode === "cloud" ? email : "Local workspace (no account)"}
+                  readOnly
+                  disabled
+                />
               </div>
             </div>
           </Section>
@@ -520,13 +537,34 @@ export function SettingsPanels({
         <Section
           icon={ShieldCheck}
           title="Privacy & security"
-          description="This is a single-workspace preview, not a multi-user account."
+          description={
+            mode === "cloud"
+              ? "Your data is private by policy and by database row-level security."
+              : "This is a single-workspace local mode, not a multi-user account."
+          }
         >
           <div className="space-y-2.5 text-[11px] leading-relaxed text-muted-foreground">
-            <p>This preview has no account system. Anyone who can open the URL edits the same workspace.</p>
-            <p>On Netlify, records are stored in Netlify Blobs. Locally, they are stored in the JSON file beside the app.</p>
-            <p>Do not share the URL publicly or use it for sensitive data until sign-in and per-user storage are added.</p>
-            <p>Resetting the workspace permanently deletes every record. Export a backup first.</p>
+            {mode === "cloud" ? (
+              <>
+                <p>
+                  Every table is protected by Row Level Security keyed to{" "}
+                  <code className="rounded bg-surface-2 px-1">auth.uid()</code>.
+                </p>
+                <p>
+                  Only the publishable/anon Supabase key is used. No service-role key exists in
+                  the app or is shipped to the browser.
+                </p>
+                <p>Daily records, private reflections and monthly recaps are readable only by your account.</p>
+                <p>Export includes all your data. Account deletion is permanent and cascades across your records.</p>
+              </>
+            ) : (
+              <>
+                <p>This mode has no account system. Anyone who can open the app edits the same workspace.</p>
+                <p>On Netlify, records are stored in Netlify Blobs. Locally, they are stored in the JSON file beside the app.</p>
+                <p>Add your Supabase credentials to switch to per-user accounts.</p>
+                <p>Resetting the workspace permanently deletes every record. Export a backup first.</p>
+              </>
+            )}
           </div>
         </Section>
 
@@ -555,21 +593,38 @@ export function SettingsPanels({
 
         <Section
           icon={Clock}
-          title="Workspace"
-          description="One shared workspace for this preview."
+          title="Account"
+          description={
+            mode === "cloud"
+              ? "Sign out of this browser or permanently delete your account."
+              : "One local workspace with no sign-in."
+          }
         >
           <div className="space-y-3">
-            <div>
-              <p className="text-xs font-medium">No login required</p>
-              <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
-                There is no account to sign out of. Keep the preview URL private until real sign-in is added.
-              </p>
-            </div>
+            {mode === "cloud" ? (
+              <form action={signOut}>
+                <Button type="submit" variant="outline" size="sm" className="w-full">
+                  <LogOut className="size-3.5" /> Sign out
+                </Button>
+              </form>
+            ) : (
+              <div>
+                <p className="text-xs font-medium">Local mode</p>
+                <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+                  Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable
+                  accounts, sign-in and per-user storage.
+                </p>
+              </div>
+            )}
             <div className="hairline" />
             <div>
-              <p className="text-xs font-medium text-destructive">Reset workspace data</p>
+              <p className="text-xs font-medium text-destructive">
+                {mode === "cloud" ? "Delete account" : "Reset workspace data"}
+              </p>
               <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
-                Permanently removes every record and returns the workspace to a blank setup. This cannot be undone.
+                {mode === "cloud"
+                  ? "Permanently removes your auth account and all owned records. This cannot be undone."
+                  : "Permanently removes every record and returns the workspace to a blank setup. This cannot be undone."}
               </p>
               <Button
                 type="button"
@@ -578,7 +633,8 @@ export function SettingsPanels({
                 className="mt-2 w-full"
                 onClick={() => setDeleteOpen(true)}
               >
-                <Trash2 className="size-3.5" /> Reset workspace data
+                <Trash2 className="size-3.5" />{" "}
+                {mode === "cloud" ? "Delete my account" : "Reset workspace data"}
               </Button>
             </div>
           </div>
@@ -603,15 +659,25 @@ export function SettingsPanels({
           preferences, not clinical advice.
         </div>
 
+        {mode === "cloud" ? (
+          <Button asChild variant="ghost" size="sm" className="w-full">
+            <Link href="/setup">Connection & setup guide</Link>
+          </Button>
+        ) : null}
       </aside>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Permanently reset this workspace?</DialogTitle>
+            <DialogTitle>
+              {mode === "cloud"
+                ? "Permanently delete your account?"
+                : "Permanently reset this workspace?"}
+            </DialogTitle>
             <DialogDescription>
-              This deletes your profile and every record, including saved monthly recaps.
-              Export your data first if you want a copy. Type RESET LOCAL DATA to confirm.
+              {mode === "cloud"
+                ? "This deletes your profile and every record you own, including saved monthly recaps. Export your data first if you want a copy. Type DELETE MY ACCOUNT to confirm."
+                : "This deletes your profile and every record, including saved monthly recaps. Export your data first if you want a copy. Type RESET LOCAL DATA to confirm."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
@@ -620,7 +686,7 @@ export function SettingsPanels({
               id="delete-confirmation"
               value={deleteText}
               onChange={(event) => setDeleteText(event.target.value)}
-              placeholder="RESET LOCAL DATA"
+              placeholder={confirmPhrase}
               autoComplete="off"
             />
           </div>
@@ -632,10 +698,10 @@ export function SettingsPanels({
               type="button"
               variant="destructive"
               onClick={() => void confirmDelete()}
-              disabled={deletePending || deleteText !== "RESET LOCAL DATA"}
+              disabled={deletePending || deleteText !== confirmPhrase}
             >
               {deletePending ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-              Reset everything
+              {mode === "cloud" ? "Delete everything" : "Reset everything"}
             </Button>
           </DialogFooter>
         </DialogContent>

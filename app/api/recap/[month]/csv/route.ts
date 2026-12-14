@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createLocalClient, LOCAL_USER_ID } from "@/lib/local/db";
+import { getDbClient } from "@/lib/auth";
 import { fetchRecap } from "@/lib/recap-service";
 import { recapCsv } from "@/lib/recap";
 import { isValidMonthKey } from "@/lib/date";
@@ -14,10 +14,14 @@ export async function GET(
   if (!isValidMonthKey(month)) {
     return NextResponse.json({ error: "Invalid month." }, { status: 400 });
   }
-  const supabase = createLocalClient();
+  const { supabase } = await getDbClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
 
   try {
-    const recap = await fetchRecap(supabase, LOCAL_USER_ID, month);
+    const recap = await fetchRecap(supabase, user.id, month);
     if (!recap) return NextResponse.json({ error: "No recap for that month." }, { status: 404 });
     const csv = recapCsv(recap.stats, recap.narrative);
     return new NextResponse(csv, {

@@ -1,4 +1,4 @@
-import type { LocalClient } from "@/lib/local/db";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   addMonths,
   endOfMonthKey,
@@ -25,7 +25,7 @@ function rangeHasData(data: RangeData): boolean {
 }
 
 export async function buildRecap(
-  supabase: LocalClient,
+  supabase: SupabaseClient,
   userId: string,
   profile: Profile,
   month: MonthKey,
@@ -79,7 +79,7 @@ export async function buildRecap(
 }
 
 async function rangeHasAnyRecord(
-  supabase: LocalClient,
+  supabase: SupabaseClient,
   userId: string,
   start: string,
   end: string,
@@ -107,7 +107,7 @@ async function rangeHasAnyRecord(
 }
 
 export async function generateRecap(input: {
-  supabase: LocalClient;
+  supabase: SupabaseClient;
   userId: string;
   profile: Profile;
   month: MonthKey;
@@ -171,7 +171,7 @@ export async function generateRecap(input: {
 
 /** Generate the previous month's recap once, if that month has real records. */
 export async function ensurePreviousMonthRecap(
-  supabase: LocalClient,
+  supabase: SupabaseClient,
   userId: string,
   profile: Profile,
   today: string,
@@ -208,7 +208,7 @@ export async function ensurePreviousMonthRecap(
 }
 
 export async function fetchRecap(
-  supabase: LocalClient,
+  supabase: SupabaseClient,
   userId: string,
   month: MonthKey,
 ): Promise<MonthlyRecap | null> {
@@ -223,7 +223,7 @@ export async function fetchRecap(
 }
 
 export async function fetchRecapRevisions(
-  supabase: LocalClient,
+  supabase: SupabaseClient,
   userId: string,
   month: MonthKey,
 ): Promise<{ generated_at: string; archived_at: string }[]> {
