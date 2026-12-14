@@ -155,13 +155,9 @@ function UserCard({
               {canSignOut ? (
                 <>
                   <DropdownMenuSeparator />
-                  <form action={signOut}>
-                    <DropdownMenuItem asChild>
-                      <button type="submit" className="w-full text-left">
-                        <LogOut /> Sign out
-                      </button>
-                    </DropdownMenuItem>
-                  </form>
+                  <DropdownMenuItem onSelect={() => { void signOut(); }}>
+                    <LogOut /> Sign out
+                  </DropdownMenuItem>
                 </>
               ) : null}
             </DropdownMenuContent>
@@ -366,13 +362,9 @@ export function AppShell({
                   {canSignOut ? (
                     <>
                       <DropdownMenuSeparator />
-                      <form action={signOut}>
-                        <DropdownMenuItem asChild>
-                          <button type="submit" className="w-full text-left">
-                            <LogOut /> Sign out
-                          </button>
-                        </DropdownMenuItem>
-                      </form>
+                      <DropdownMenuItem onSelect={() => { void signOut(); }}>
+                        <LogOut /> Sign out
+                      </DropdownMenuItem>
                     </>
                   ) : null}
                 </DropdownMenuContent>

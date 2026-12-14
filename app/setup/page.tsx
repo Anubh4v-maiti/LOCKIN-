@@ -26,9 +26,26 @@ async function checkSupabase() {
       signal: AbortSignal.timeout(5000),
       cache: "no-store",
     });
-    // A missing table returns 404. An existing, RLS-protected table returns 200
-    // with an empty array for an anonymous request.
-    const schemaReady = schema.status === 200;
+    // Anonymous visitors have no table grants (the migration revokes them), so
+    // PostgREST replies 404 for a real-but-hidden table. Falling back to a
+    // harmless RPC distinguishes "schema missing" from "not readable by anon".
+    let schemaReady = schema.status === 200;
+    if (!schemaReady && schema.status === 404) {
+      const probe = await fetch(`${url}/rest/v1/rpc/undo_water`, {
+        method: "POST",
+        headers: {
+          apikey: anonKey,
+          Authorization: `Bearer ${anonKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ p_log_date: "2000-01-01" }),
+        signal: AbortSignal.timeout(5000),
+        cache: "no-store",
+      });
+      // 400 = the function exists and refused the anonymous call (expected).
+      // 200 = it ran against a date with no water rows, which changes nothing.
+      schemaReady = probe.status === 400 || probe.status === 200;
+    }
     return {
       configured: true,
       reachable,
